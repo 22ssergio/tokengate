@@ -42,7 +42,7 @@ pub fn compress_reader<R: BufRead>(reader: R) -> io::Result<CompressReport> {
 
     let mut lines = reader.lines();
 
-    while let Some(line_res) = lines.next() {
+    for line_res in lines {
         let mut line = line_res?;
         raw_bytes += line.len() + 1;
         original_lines += 1;
@@ -52,7 +52,12 @@ pub fn compress_reader<R: BufRead>(reader: R) -> io::Result<CompressReport> {
         }
 
         if is_critical_line(&line) {
-            flush_run(&mut out, &mut compressed_lines, pending_line.as_deref(), pending_count);
+            flush_run(
+                &mut out,
+                &mut compressed_lines,
+                pending_line.as_deref(),
+                pending_count,
+            );
             pending_line = None;
             pending_count = 0;
 
@@ -69,14 +74,24 @@ pub fn compress_reader<R: BufRead>(reader: R) -> io::Result<CompressReport> {
                 pending_count += 1;
             }
             _ => {
-                flush_run(&mut out, &mut compressed_lines, pending_line.as_deref(), pending_count);
+                flush_run(
+                    &mut out,
+                    &mut compressed_lines,
+                    pending_line.as_deref(),
+                    pending_count,
+                );
                 pending_line = Some(line);
                 pending_count = 1;
             }
         }
     }
 
-    flush_run(&mut out, &mut compressed_lines, pending_line.as_deref(), pending_count);
+    flush_run(
+        &mut out,
+        &mut compressed_lines,
+        pending_line.as_deref(),
+        pending_count,
+    );
 
     let saved_bytes = raw_bytes.saturating_sub(out.len());
     let estimated_tokens_saved = saved_bytes / 4;
@@ -116,6 +131,9 @@ mod tests {
 
         assert_eq!(report.original_lines, 5);
         assert_eq!(report.compressed_lines, 3);
-        assert_eq!(report.output, "INFO tick (x2)\nPANIC disk full\nINFO tick (x2)");
+        assert_eq!(
+            report.output,
+            "INFO tick (x2)\nPANIC disk full\nINFO tick (x2)"
+        );
     }
 }
