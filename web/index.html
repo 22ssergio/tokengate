@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tokengate — Demo Web (Simulación + BYOK)</title>
+  <style>
+    :root {
+      --bg: #0c1017;
+      --panel: #141a24;
+      --panel-2: #1a2230;
+      --text: #e6edf7;
+      --muted: #93a2b8;
+      --border: #273244;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.02em; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .byok-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    label {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 3px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+    select, input, button, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1.25fr 0.85fr;
+      gap: 16px;
+    }
+    @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+    }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .kpi {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .kpi .v { font-size: 1.15rem; font-weight: 700; }
+    .route {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot.cheap { background: var(--ok); }
+    .dot.strong { background: var(--warn); }
+    .diff {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      max-height: 240px;
+      overflow: auto;
+      white-space: pre-wrap;
+    }
+    .diff .keep { color: #86efac; }
+    .diff .drop { color: #f87171; opacity: 0.75; }
+    .chat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      min-height: 150px;
+      max-height: 360px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .msg { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel-2); }
+    .msg.user { border-color: #0369a1; }
+    .msg.assistant { border-color: #1f2937; }
+    .msg-meta { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
+    .notice { font-size: 0.78rem; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>tokengate</h1>
+      <span class="badge">Demo pública</span>
+    </div>
+
+    <section id="byok-panel" class="byok-bar" aria-label="Configuración BYOK">
+      <label>
+        Modo
+        <select id="mode-select">
+          <option value="sim" selected>Simulación (sin API key)</option>
+          <option value="byok">BYOK (IA real en navegador)</option>
+        </select>
+      </label>
+
+      <div id="byok-controls" class="byok-bar" hidden>
+        <label>
+          Proveedor
+          <select id="provider-select">
+            <option value="gemini" selected>Gemini</option>
+            <option value="openai">OpenAI-compatible</option>
+          </select>
+        </label>
+
+        <label>
+          Modelo barato
+          <input id="cheap-model" type="text" value="gemini-2.5-flash" size="16" />
+        </label>
+
+        <label>
+          Modelo fuerte
+          <input id="strong-model" type="text" value="gemini-2.5-pro" size="16" />
+        </label>
+
+        <label>
+          API Key (solo RAM)
+          <input id="api-key-input" type="password" autocomplete="off" placeholder="Pega tu clave..." size="18" />
+        </label>
+
+        <button id="forget-key-btn" type="button">Olvidar clave</button>
+        <span id="key-status" class="muted">Sin clave en memoria</span>
+      </div>
+    </section>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="presets">
+        <button type="button" data-preset="noise">Ruido repetitivo</button>
+        <button type="button" data-preset="panic">Incidente con PANIC</button>
+        <button type="button" data-preset="mixed">Log mixto</button>
+      </div>
+
+      <label for="log-input">Log o prompt de entrada</label>
+      <textarea id="log-input"></textarea>
+
+      <div class="actions">
+        <button id="send-btn" class="primary" type="button">Comprimir, enrutar y enviar</button>
+        <span id="run-status" class="muted">Listo</span>
+      </div>
+
+      <div class="notice">
+        Privacidad: en modo BYOK la clave vive solo en memoria de esta pestaña (nunca en <code>localStorage</code> ni en servidores de tokengate) y se envía únicamente el texto ya comprimido al proveedor elegido.
+      </div>
+
+      <label>Conversación</label>
+      <div id="chat-box" class="chat-box"></div>
+    </section>
+
+    <aside class="card">
+      <div class="route">
+        <span id="route-dot" class="dot cheap"></span>
+        <span id="route-label">Ruta: modelo barato (simulación)</span>
+      </div>
+      <div id="route-reason" class="muted">Sin líneas críticas detectadas; umbral heurístico bajo.</div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="muted">Tokens (chars/4)</div>
+          <div id="kpi-tokens" class="v">0 → 0</div>
+        </div>
+        <div class="kpi">
+          <div class="muted">Ahorro</div>
+          <div id="kpi-savings" class="v">0%</div>
+        </div>
+        <div class="kpi">
+          <div class="muted">Líneas</div>
+          <div id="kpi-lines" class="v">0 → 0</div>
+        </div>
+      </div>
+
+      <label>Diff de compresión (verde = conservado, rojo = omitido)</label>
+      <div id="diff-box" class="diff"></div>
+    </aside>
+  </main>
+
+  <script>
+    const PRESETS = {
+      noise: [
+        "INFO heartbeat ok worker=1",
+        "INFO heartbeat ok worker=1",
+        "INFO heartbeat ok worker=1",
+        "DEBUG cache hit key=session_42",
+        "DEBUG cache hit key=session_42",
+        "INFO heartbeat ok worker=1"
+      ].join("\n"),
+      panic: [
+        "INFO boot complete",
+        "WARN retry #1 on db-primary",
+        "ERROR connection pool exhausted: timeout=5000ms",
+        "PANIC thread 'worker-3' panicked at crates/router/src/lib.rs:88",
+        "FATAL aborting request req_991"
+      ].join("\n"),
+      mixed: [
+        "INFO startup ok",
+        "INFO metrics flushed count=120",
+        "INFO metrics flushed count=120",
+        "Exception: upstream TLS handshake failed",
+        "INFO healthcheck 200"
+      ].join("\n")
+    };
+
+    const CRITICAL_RE = /\b(ERROR|PANIC|FATAL|Exception)\b/;
+
+    function compressAndRoute(rawText) {
+      const lines = rawText.split(/\r?\n/);
+      const seen = new Set();
+      const kept = [];
+      const diffEntries = [];
+      let criticalCount = 0;
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const isCritical = CRITICAL_RE.test(line);
+        if (isCritical) criticalCount++;
+
+        const norm = trimmed.replace(/\d+/g, "<N>");
+        const shouldKeep = isCritical || !seen.has(norm);
+        if (shouldKeep) {
+          seen.add(norm);
+          kept.push(line);
+          diffEntries.push({ type: "keep", line });
+        } else {
+          diffEntries.push({ type: "drop", line });
+        }
+      }
+
+      const compressedText = kept.join("\n");
+      const rawTokens = Math.ceil(rawText.length / 4);
+      const compTokens = Math.ceil(compressedText.length / 4);
+      const savingsPct = rawTokens > 0 ? Math.max(0, Math.round((1 - compTokens / rawTokens) * 100)) : 0;
+
+      const routeTier = criticalCount > 0 || compTokens > 180 ? "strong" : "cheap";
+      const reason = criticalCount > 0
+        ? `Detectadas ${criticalCount} línea(s) crítica(s) (ERROR/PANIC/FATAL/Exception).`
+        : compTokens > 180
+          ? "Contexto largo tras compresión; conviene modelo fuerte."
+          : "Contexto ligero sin errores críticos; basta modelo barato.";
+
+      return {
+        compressedText,
+        rawLines: lines.filter((l) => l.trim().length > 0).length,
+        keptLines: kept.length,
+        rawTokens,
+        compTokens,
+        savingsPct,
+        routeTier,
+        reason,
+        diffEntries
+      };
+    }
+
+    // Clave exclusivamente en memoria de esta pestaña (nunca localStorage)
+    let sessionApiKey = "";
+
+    const modeSelect = document.getElementById("mode-select");
+    const byokControls = document.getElementById("byok-controls");
+    const providerSelect = document.getElementById("provider-select");
+    const cheapModelInput = document.getElementById("cheap-model");
+    const strongModelInput = document.getElementById("strong-model");
+    const apiKeyInput = document.getElementById("api-key-input");
+    const forgetKeyBtn = document.getElementById("forget-key-btn");
+    const keyStatus = document.getElementById("key-status");
+    const logInput = document.getElementById("log-input");
+    const chatBox = document.getElementById("chat-box");
+    const runStatus = document.getElementById("run-status");
+
+    function updateKeyStatus() {
+      keyStatus.textContent = sessionApiKey
+        ? `Clave activa en RAM (${sessionApiKey.length} chars)`
+        : "Sin clave en memoria";
+    }
+
+    modeSelect.addEventListener("change", () => {
+      byokControls.hidden = modeSelect.value !== "byok";
+      renderTelemetry(compressAndRoute(logInput.value));
+    });
+
+    providerSelect.addEventListener("change", () => {
+      if (providerSelect.value === "gemini") {
+        cheapModelInput.value = "gemini-2.5-flash";
+        strongModelInput.value = "gemini-2.5-pro";
+      } else {
+        cheapModelInput.value = "gpt-4o-mini";
+        strongModelInput.value = "gpt-4o";
+      }
+    });
+
+    apiKeyInput.addEventListener("input", (e) => {
+      sessionApiKey = e.target.value.trim();
+      updateKeyStatus();
+    });
+
+    forgetKeyBtn.addEventListener("click", () => {
+      sessionApiKey = "";
+      apiKeyInput.value = "";
+      updateKeyStatus();
+    });
+
+    window.addEventListener("beforeunload", () => {
+      sessionApiKey = "";
+      apiKeyInput.value = "";
+    });
+
+    function renderTelemetry(report) {
+      const isByok = modeSelect.value === "byok";
+      const modelName = isByok
+        ? (report.routeTier === "strong" ? strongModelInput.value.trim() : cheapModelInput.value.trim())
+        : (report.routeTier === "strong" ? "modelo-fuerte (sim)" : "modelo-barato (sim)");
+
+      document.getElementById("route-dot").className = `dot ${report.routeTier}`;
+      document.getElementById("route-label").textContent =
+        `Ruta: ${report.routeTier === "strong" ? "modelo fuerte" : "modelo barato"} · ${modelName}`;
+      document.getElementById("route-reason").textContent = report.reason;
+      document.getElementById("kpi-tokens").textContent = `${report.rawTokens} → ${report.compTokens}`;
+      document.getElementById("kpi-savings").textContent = `${report.savingsPct}%`;
+      document.getElementById("kpi-lines").textContent = `${report.rawLines} → ${report.keptLines}`;
+
+      const diffBox = document.getElementById("diff-box");
+      diffBox.innerHTML = "";
+      for (const entry of report.diffEntries) {
+        const div = document.createElement("div");
+        div.className = entry.type;
+        div.textContent = `${entry.type === "keep" ? "+ " : "- "}${entry.line}`;
+        diffBox.appendChild(div);
+      }
+    }
+
+    function appendMessage(role, meta, text) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      const m = document.createElement("div");
+      m.className = "msg-meta";
+      m.textContent = meta;
+      const body = document.createElement("div");
+      body.style.whiteSpace = "pre-wrap";
+      body.textContent = text;
+      div.append(m, body);
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function callProviderBYOK({ compressedText, routeTier, systemPrompt }) {
+      if (!sessionApiKey) {
+        throw new Error("Falta la API key en memoria para el modo BYOK.");
+      }
+
+      const provider = providerSelect.value;
+      const model = routeTier === "strong"
+        ? strongModelInput.value.trim()
+        : cheapModelInput.value.trim();
+
+      if (provider === "gemini") {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": sessionApiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt }] },
+            contents: [{ role: "user", parts: [{ text: compressedText }] }]
+          })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`Gemini ${res.status}: ${errText.slice(0, 240)}`);
+        }
+        const data = await res.json();
+        return data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "(Sin respuesta de texto)";
+      }
+
+      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sessionApiKey}`
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: compressedText }
+          ]
+        })
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`OpenAI ${res.status}: ${errText.slice(0, 240)}`);
+      }
+      const data = await res.json();
+      return data?.choices?.[0]?.message?.content || "(Sin respuesta de texto)";
+    }
+
+    document.querySelectorAll("[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        logInput.value = PRESETS[btn.dataset.preset];
+        renderTelemetry(compressAndRoute(logInput.value));
+      });
+    });
+
+    logInput.addEventListener("input", () => {
+      renderTelemetry(compressAndRoute(logInput.value));
+    });
+
+    document.getElementById("send-btn").addEventListener("click", async () => {
+      const raw = logInput.value.trim();
+      if (!raw) return;
+
+      const report = compressAndRoute(raw);
+      renderTelemetry(report);
+
+      appendMessage(
+        "user",
+        `Entrada comprimida (${report.savingsPct}% ahorro · ruta ${report.routeTier})`,
+        report.compressedText || "(vacío)"
+      );
+
+      runStatus.textContent = modeSelect.value === "byok" ? "Consultando proveedor..." : "Simulando respuesta...";
+      try {
+        let reply;
+        if (modeSelect.value === "byok") {
+          reply = await callProviderBYOK({
+            compressedText: report.compressedText,
+            routeTier: report.routeTier,
+            systemPrompt: "Analiza brevemente el log comprimido y propón causa probable y siguiente paso."
+          });
+        } else {
+          reply = report.routeTier === "strong"
+            ? "Simulación (ruta fuerte): se detectaron señales críticas. Revisa agotamiento de recursos/conexiones y aisla el hilo afectado."
+            : "Simulación (ruta barata): sin errores críticos; el ruido repetitivo se deduplicó antes del envío.";
+        }
+        appendMessage("assistant", `Respuesta (${modeSelect.value.toUpperCase()})`, reply);
+        runStatus.textContent = "Completado";
+      } catch (err) {
+        appendMessage("assistant", "Error", err.message || String(err));
+        runStatus.textContent = "Error";
+      }
+    });
+
+    logInput.value = PRESETS.mixed;
+    renderTelemetry(compressAndRoute(logInput.value));
+  </script>
+</body>
+</html>
