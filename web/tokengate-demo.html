@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>tokengate — Demo Web (Simulación + BYOK)</title>
+  <title>tokengate — Agente Web (Simulación + BYOK)</title>
   <style>
     :root {
       --bg: #0c1017;
@@ -57,6 +57,14 @@
       font-size: 0.72rem;
       color: var(--muted);
     }
+    .check-label {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text);
+      padding-top: 14px;
+    }
     select, input, button, textarea {
       font: inherit;
       color: var(--text);
@@ -90,12 +98,14 @@
     .presets { display: flex; flex-wrap: wrap; gap: 8px; }
     textarea {
       width: 100%;
-      min-height: 160px;
+      min-height: 120px;
       resize: vertical;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.84rem;
     }
+    textarea.sys { min-height: 64px; font-family: inherit; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .action-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
     .kpi {
       background: var(--panel-2);
@@ -125,7 +135,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px;
-      max-height: 240px;
+      max-height: 220px;
       overflow: auto;
       white-space: pre-wrap;
     }
@@ -136,8 +146,8 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 12px;
-      min-height: 150px;
-      max-height: 360px;
+      min-height: 180px;
+      max-height: 380px;
       overflow: auto;
       display: flex;
       flex-direction: column;
@@ -148,13 +158,23 @@
     .msg.assistant { border-color: #1f2937; }
     .msg-meta { font-size: 0.72rem; color: var(--muted); margin-bottom: 4px; }
     .notice { font-size: 0.78rem; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 10px; }
+    .usage-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.76rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--muted);
+      white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
       <h1>tokengate</h1>
-      <span class="badge">Demo pública</span>
+      <span class="badge">Agente + BYOK</span>
     </div>
 
     <section id="byok-panel" class="byok-bar" aria-label="Configuración BYOK">
@@ -171,23 +191,28 @@
           Proveedor
           <select id="provider-select">
             <option value="gemini" selected>Gemini</option>
-            <option value="openai">OpenAI-compatible</option>
+            <option value="openai">OpenAI / ChatGPT / Compatible</option>
           </select>
         </label>
 
         <label>
+          Base URL
+          <input id="base-url-input" type="text" value="https://generativelanguage.googleapis.com/v1beta" size="26" />
+        </label>
+
+        <label>
           Modelo barato
-          <input id="cheap-model" type="text" value="gemini-2.5-flash" size="16" />
+          <input id="cheap-model" type="text" value="gemini-2.5-flash" size="15" />
         </label>
 
         <label>
           Modelo fuerte
-          <input id="strong-model" type="text" value="gemini-2.5-pro" size="16" />
+          <input id="strong-model" type="text" value="gemini-2.5-pro" size="15" />
         </label>
 
         <label>
           API Key (solo RAM)
-          <input id="api-key-input" type="password" autocomplete="off" placeholder="Pega tu clave..." size="18" />
+          <input id="api-key-input" type="password" autocomplete="off" placeholder="Pega tu clave..." size="16" />
         </label>
 
         <button id="forget-key-btn" type="button">Olvidar clave</button>
@@ -202,21 +227,32 @@
         <button type="button" data-preset="noise">Ruido repetitivo</button>
         <button type="button" data-preset="panic">Incidente con PANIC</button>
         <button type="button" data-preset="mixed">Log mixto</button>
+        <button type="button" data-preset="chat">Pregunta al agente</button>
       </div>
 
-      <label for="log-input">Log o prompt de entrada</label>
+      <label for="system-prompt">Rol / System Prompt del agente</label>
+      <textarea id="system-prompt" class="sys">Eres un agente técnico de tokengate. Responde de forma clara, directa y accionable; si hay logs, identifica causa probable y siguiente paso.</textarea>
+
+      <label for="log-input">Mensaje o log de entrada</label>
       <textarea id="log-input"></textarea>
 
       <div class="actions">
-        <button id="send-btn" class="primary" type="button">Comprimir, enrutar y enviar</button>
+        <div class="action-group">
+          <button id="send-btn" class="primary" type="button">Comprimir, enrutar y enviar</button>
+          <button id="clear-chat-btn" type="button">Limpiar chat</button>
+          <label class="check-label">
+            <input id="compress-toggle" type="checkbox" checked />
+            Comprimir antes de enviar
+          </label>
+        </div>
         <span id="run-status" class="muted">Listo</span>
       </div>
 
       <div class="notice">
-        Privacidad: en modo BYOK la clave vive solo en memoria de esta pestaña (nunca en <code>localStorage</code> ni en servidores de tokengate) y se envía únicamente el texto ya comprimido al proveedor elegido.
+        Privacidad: en modo BYOK la clave vive solo en memoria de esta pestaña (nunca en <code>localStorage</code> ni en servidores de tokengate). Si usas un endpoint compatible sin CORS directo, necesitarás un proxy propio.
       </div>
 
-      <label>Conversación</label>
+      <label>Conversación multi-turno</label>
       <div id="chat-box" class="chat-box"></div>
     </section>
 
@@ -237,10 +273,13 @@
           <div id="kpi-savings" class="v">0%</div>
         </div>
         <div class="kpi">
-          <div class="muted">Líneas</div>
-          <div id="kpi-lines" class="v">0 → 0</div>
+          <div class="muted">Turnos</div>
+          <div id="kpi-turns" class="v">0</div>
         </div>
       </div>
+
+      <label>Uso real reportado por el proveedor (usage)</label>
+      <div id="usage-box" class="usage-box">Aún sin llamada BYOK.</div>
 
       <label>Diff de compresión (verde = conservado, rojo = omitido)</label>
       <div id="diff-box" class="diff"></div>
@@ -270,10 +309,12 @@
         "INFO metrics flushed count=120",
         "Exception: upstream TLS handshake failed",
         "INFO healthcheck 200"
-      ].join("\n")
+      ].join("\n"),
+      chat: "Explícame en 3 líneas cómo decidir si un log debe ir a modelo barato o fuerte en tokengate."
     };
 
     const CRITICAL_RE = /\b(ERROR|PANIC|FATAL|Exception)\b/;
+    const conversation = []; // historial multi-turno solo en RAM
 
     function compressAndRoute(rawText) {
       const lines = rawText.split(/\r?\n/);
@@ -311,32 +352,25 @@
           ? "Contexto largo tras compresión; conviene modelo fuerte."
           : "Contexto ligero sin errores críticos; basta modelo barato.";
 
-      return {
-        compressedText,
-        rawLines: lines.filter((l) => l.trim().length > 0).length,
-        keptLines: kept.length,
-        rawTokens,
-        compTokens,
-        savingsPct,
-        routeTier,
-        reason,
-        diffEntries
-      };
+      return { compressedText, rawTokens, compTokens, savingsPct, routeTier, reason, diffEntries };
     }
 
-    // Clave exclusivamente en memoria de esta pestaña (nunca localStorage)
     let sessionApiKey = "";
 
     const modeSelect = document.getElementById("mode-select");
     const byokControls = document.getElementById("byok-controls");
     const providerSelect = document.getElementById("provider-select");
+    const baseUrlInput = document.getElementById("base-url-input");
     const cheapModelInput = document.getElementById("cheap-model");
     const strongModelInput = document.getElementById("strong-model");
     const apiKeyInput = document.getElementById("api-key-input");
     const forgetKeyBtn = document.getElementById("forget-key-btn");
     const keyStatus = document.getElementById("key-status");
+    const systemPromptInput = document.getElementById("system-prompt");
     const logInput = document.getElementById("log-input");
+    const compressToggle = document.getElementById("compress-toggle");
     const chatBox = document.getElementById("chat-box");
+    const usageBox = document.getElementById("usage-box");
     const runStatus = document.getElementById("run-status");
 
     function updateKeyStatus() {
@@ -352,9 +386,11 @@
 
     providerSelect.addEventListener("change", () => {
       if (providerSelect.value === "gemini") {
+        baseUrlInput.value = "https://generativelanguage.googleapis.com/v1beta";
         cheapModelInput.value = "gemini-2.5-flash";
         strongModelInput.value = "gemini-2.5-pro";
       } else {
+        baseUrlInput.value = "https://api.openai.com/v1";
         cheapModelInput.value = "gpt-4o-mini";
         strongModelInput.value = "gpt-4o";
       }
@@ -388,7 +424,7 @@
       document.getElementById("route-reason").textContent = report.reason;
       document.getElementById("kpi-tokens").textContent = `${report.rawTokens} → ${report.compTokens}`;
       document.getElementById("kpi-savings").textContent = `${report.savingsPct}%`;
-      document.getElementById("kpi-lines").textContent = `${report.rawLines} → ${report.keptLines}`;
+      document.getElementById("kpi-turns").textContent = `${conversation.length}`;
 
       const diffBox = document.getElementById("diff-box");
       diffBox.innerHTML = "";
@@ -414,38 +450,44 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    async function callProviderBYOK({ compressedText, routeTier, systemPrompt }) {
-      if (!sessionApiKey) {
-        throw new Error("Falta la API key en memoria para el modo BYOK.");
-      }
+    async function askAgentBYOK({ userText, routeTier, systemPrompt, baseUrl }) {
+      if (!sessionApiKey) throw new Error("Falta la API key en memoria para el modo BYOK.");
 
       const provider = providerSelect.value;
       const model = routeTier === "strong"
         ? strongModelInput.value.trim()
         : cheapModelInput.value.trim();
 
+      conversation.push({ role: "user", content: userText });
+
       if (provider === "gemini") {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-        const res = await fetch(endpoint, {
+        const root = (baseUrl || "https://generativelanguage.googleapis.com/v1beta").replace(/\/+$/, "");
+        const url = `${root}/models/${encodeURIComponent(model)}:generateContent`;
+        const contents = conversation.map((m) => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }]
+        }));
+
+        const res = await fetch(url, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": sessionApiKey
-          },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": sessionApiKey },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: [{ role: "user", parts: [{ text: compressedText }] }]
+            contents
           })
         });
         if (!res.ok) {
-          const errText = await res.text();
-          throw new Error(`Gemini ${res.status}: ${errText.slice(0, 240)}`);
+          conversation.pop();
+          throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 240)}`);
         }
         const data = await res.json();
-        return data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "(Sin respuesta de texto)";
+        const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "(Sin texto)";
+        conversation.push({ role: "assistant", content: reply });
+        return { reply, usage: data?.usageMetadata || null, model };
       }
 
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      const root = (baseUrl || "https://api.openai.com/v1").replace(/\/+$/, "");
+      const res = await fetch(`${root}/chat/completions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -453,18 +495,17 @@
         },
         body: JSON.stringify({
           model,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: compressedText }
-          ]
+          messages: [{ role: "system", content: systemPrompt }, ...conversation]
         })
       });
       if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`OpenAI ${res.status}: ${errText.slice(0, 240)}`);
+        conversation.pop();
+        throw new Error(`API ${res.status}: ${(await res.text()).slice(0, 240)}`);
       }
       const data = await res.json();
-      return data?.choices?.[0]?.message?.content || "(Sin respuesta de texto)";
+      const reply = data?.choices?.[0]?.message?.content || "(Sin texto)";
+      conversation.push({ role: "assistant", content: reply });
+      return { reply, usage: data?.usage || null, model };
     }
 
     document.querySelectorAll("[data-preset]").forEach((btn) => {
@@ -478,37 +519,54 @@
       renderTelemetry(compressAndRoute(logInput.value));
     });
 
+    document.getElementById("clear-chat-btn").addEventListener("click", () => {
+      conversation.length = 0;
+      chatBox.innerHTML = "";
+      usageBox.textContent = "Historial limpio.";
+      renderTelemetry(compressAndRoute(logInput.value));
+    });
+
     document.getElementById("send-btn").addEventListener("click", async () => {
       const raw = logInput.value.trim();
       if (!raw) return;
 
       const report = compressAndRoute(raw);
+      const payloadText = compressToggle.checked ? (report.compressedText || raw) : raw;
+      const systemPrompt = systemPromptInput.value.trim() || "Eres un asistente técnico conciso.";
       renderTelemetry(report);
 
       appendMessage(
         "user",
-        `Entrada comprimida (${report.savingsPct}% ahorro · ruta ${report.routeTier})`,
-        report.compressedText || "(vacío)"
+        compressToggle.checked
+          ? `Tú (comprimido ${report.savingsPct}% · ruta ${report.routeTier})`
+          : `Tú (sin compresión · ruta ${report.routeTier})`,
+        payloadText
       );
 
-      runStatus.textContent = modeSelect.value === "byok" ? "Consultando proveedor..." : "Simulando respuesta...";
+      runStatus.textContent = modeSelect.value === "byok" ? "Consultando agente..." : "Simulando respuesta...";
       try {
-        let reply;
         if (modeSelect.value === "byok") {
-          reply = await callProviderBYOK({
-            compressedText: report.compressedText,
+          const { reply, usage, model } = await askAgentBYOK({
+            userText: payloadText,
             routeTier: report.routeTier,
-            systemPrompt: "Analiza brevemente el log comprimido y propón causa probable y siguiente paso."
+            systemPrompt,
+            baseUrl: baseUrlInput.value.trim()
           });
+          appendMessage("assistant", `Agente · ${model}`, reply);
+          usageBox.textContent = usage ? JSON.stringify(usage, null, 2) : "El proveedor no devolvió usage.";
         } else {
-          reply = report.routeTier === "strong"
+          const reply = report.routeTier === "strong"
             ? "Simulación (ruta fuerte): se detectaron señales críticas. Revisa agotamiento de recursos/conexiones y aisla el hilo afectado."
             : "Simulación (ruta barata): sin errores críticos; el ruido repetitivo se deduplicó antes del envío.";
+          conversation.push({ role: "user", content: payloadText }, { role: "assistant", content: reply });
+          appendMessage("assistant", "Agente · Simulación", reply);
+          usageBox.textContent = "Modo simulación (sin consumo real de tokens).";
         }
-        appendMessage("assistant", `Respuesta (${modeSelect.value.toUpperCase()})`, reply);
+        renderTelemetry(report);
         runStatus.textContent = "Completado";
       } catch (err) {
         appendMessage("assistant", "Error", err.message || String(err));
+        renderTelemetry(report);
         runStatus.textContent = "Error";
       }
     });
