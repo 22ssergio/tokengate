@@ -14,7 +14,6 @@
       --border: #273244;
       --accent: #38bdf8;
       --ok: #22c55e;
-      --warn: #f59e0b;
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -124,7 +123,7 @@
     .grid {
       margin-top: 10px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 10px;
     }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 0.72rem; color: var(--muted); }
@@ -194,9 +193,7 @@
       resize: vertical;
       font-family: inherit;
     }
-    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
-    .dot.cheap { background: var(--ok); }
-    .dot.strong { background: var(--warn); }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--ok); }
   </style>
 </head>
 <body>
@@ -214,8 +211,8 @@
       <header>
         <div class="brand">
           <h1>tokengate</h1>
-          <span class="badge">BYOK automático</span>
-          <span class="muted"><span id="route-dot" class="dot cheap"></span><span id="route-auto">auto: cheap</span></span>
+          <span class="badge">BYOK</span>
+          <span class="muted"><span class="dot"></span><span id="model-mini">gemini-3.5-flash-lite</span></span>
         </div>
 
         <div class="key-bar">
@@ -237,11 +234,8 @@
           <label>Base URL
             <input id="base-url-input" type="text" value="https://generativelanguage.googleapis.com/v1beta" />
           </label>
-          <label>Modelo barato (auto)
-            <input id="cheap-model" type="text" value="gemini-2.5-flash" />
-          </label>
-          <label>Modelo fuerte (auto)
-            <input id="strong-model" type="text" value="gemini-2.5-pro" />
+          <label>Modelo único
+            <input id="model-input" type="text" value="gemini-3.5-flash-lite" />
           </label>
         </div>
 
@@ -283,13 +277,13 @@
   <script>
     const STORE_DATA = "tokengate_byok_store_v1";
     const STORE_KEY = "tokengate_byok_key_v1";
+    const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
     const CRITICAL_RE = /\b(ERROR|PANIC|FATAL|Exception)\b/;
 
     const el = (id) => document.getElementById(id);
     const providerSelect = el("provider-select");
     const baseUrlInput = el("base-url-input");
-    const cheapModelInput = el("cheap-model");
-    const strongModelInput = el("strong-model");
+    const modelInput = el("model-input");
     const apiKeyInput = el("api-key-input");
     const systemPromptInput = el("system-prompt");
     const compressToggle = el("compress-toggle");
@@ -307,18 +301,27 @@
       return state.threads.find((t) => t.id === state.activeId) || state.threads[0];
     }
 
-    function compressAndRoute(rawText) {
+    function syncModelBadge() {
+      const m = (modelInput.value || "").trim() || DEFAULT_GEMINI_MODEL;
+      el("model-mini").textContent = m;
+    }
+
+    function normalizeGeminiModel(name) {
+      const clean = (name || "").trim();
+      if (!clean || /^gemini-2\.5-/i.test(clean)) return DEFAULT_GEMINI_MODEL;
+      return clean;
+    }
+
+    function compressText(rawText) {
       const lines = rawText.split(/\r?\n/);
       const seen = new Set();
       const kept = [];
       const diff = [];
-      let critical = 0;
 
       for (const line of lines) {
         const t = line.trim();
         if (!t) continue;
         const isCrit = CRITICAL_RE.test(line);
-        if (isCrit) critical++;
         const norm = t.replace(/\d+/g, "<N>");
         if (isCrit || !seen.has(norm)) {
           seen.add(norm);
@@ -328,10 +331,7 @@
           diff.push({ type: "drop", line });
         }
       }
-      const compressedText = kept.join("\n");
-      const compTok = Math.ceil(compressedText.length / 4);
-      const routeTier = critical > 0 || compTok > 180 ? "strong" : "cheap";
-      return { compressedText, routeTier, diff };
+      return { compressedText: kept.join("\n"), diff };
     }
 
     function renderDiff(diff) {
@@ -386,8 +386,7 @@
         localStorage.setItem(STORE_DATA, JSON.stringify({
           provider: providerSelect.value,
           baseUrl: baseUrlInput.value,
-          cheapModel: cheapModelInput.value,
-          strongModel: strongModelInput.value,
+          model: modelInput.value,
           systemPrompt: systemPromptInput.value,
           compress: compressToggle.checked,
           state
@@ -411,8 +410,10 @@
           saveChatsToggle.checked = true;
           if (d.provider) providerSelect.value = d.provider;
           if (d.baseUrl) baseUrlInput.value = d.baseUrl;
-          if (d.cheapModel) cheapModelInput.value = d.cheapModel;
-          if (d.strongModel) strongModelInput.value = d.strongModel;
+          const loadedModel = d.model || d.cheapModel || d.strongModel || DEFAULT_GEMINI_MODEL;
+          modelInput.value = providerSelect.value === "gemini"
+            ? normalizeGeminiModel(loadedModel)
+            : loadedModel;
           if (d.systemPrompt) systemPromptInput.value = d.systemPrompt;
           if (typeof d.compress === "boolean") compressToggle.checked = d.compress;
           if (d.state?.threads?.length) state = d.state;
@@ -425,11 +426,17 @@
           el("status-text").textContent = "Clave recordada en este PC";
         }
       } catch (_) {}
+      syncModelBadge();
     }
 
-    async function askBYOK(messages, routeTier) {
+    async function askBYOK(messages) {
       if (!sessionApiKey) throw new Error("Pega tu API key arriba.");
-      const model = (routeTier === "strong" ? strongModelInput.value : cheapModelInput.value).trim();
+      const model = providerSelect.value === "gemini"
+        ? normalizeGeminiModel(modelInput.value)
+        : (modelInput.value || "").trim();
+      modelInput.value = model;
+      syncModelBadge();
+
       const root = baseUrlInput.value.trim().replace(/\/+$/, "");
       const sys = systemPromptInput.value.trim();
 
@@ -468,24 +475,22 @@
       const raw = promptInput.value.trim();
       if (!raw) return;
 
-      const report = compressAndRoute(raw);
+      const report = compressText(raw);
       renderDiff(report.diff);
-      el("route-dot").className = `dot ${report.routeTier}`;
-      el("route-auto").textContent = `auto: ${report.routeTier}`;
 
       const thread = activeThread();
       const payload = compressToggle.checked ? (report.compressedText || raw) : raw;
       if (thread.messages.length === 0) {
         thread.title = raw.slice(0, 36) || "Nueva conversación";
       }
-      thread.messages.push({ role: "user", content: payload, meta: `Tú · ${report.routeTier}` });
+      thread.messages.push({ role: "user", content: payload, meta: "Tú" });
       promptInput.value = "";
       renderSidebar();
       renderChat();
 
       el("status-text").textContent = "Enviando...";
       try {
-        const { reply, usage, model } = await askBYOK(thread.messages, report.routeTier);
+        const { reply, usage, model } = await askBYOK(thread.messages);
         thread.messages.push({ role: "assistant", content: reply, meta: model });
         el("usage-box").textContent = usage ? JSON.stringify(usage, null, 2) : "Sin usage.";
         renderChat();
@@ -501,13 +506,17 @@
     providerSelect.addEventListener("change", () => {
       if (providerSelect.value === "gemini") {
         baseUrlInput.value = "https://generativelanguage.googleapis.com/v1beta";
-        cheapModelInput.value = "gemini-2.5-flash";
-        strongModelInput.value = "gemini-2.5-pro";
+        modelInput.value = DEFAULT_GEMINI_MODEL;
       } else {
         baseUrlInput.value = "https://api.openai.com/v1";
-        cheapModelInput.value = "gpt-4o-mini";
-        strongModelInput.value = "gpt-4o";
+        modelInput.value = "gpt-4o-mini";
       }
+      syncModelBadge();
+      saveLocal();
+    });
+
+    modelInput.addEventListener("input", () => {
+      syncModelBadge();
       saveLocal();
     });
 
@@ -546,7 +555,7 @@
       saveLocal();
     });
 
-    [saveChatsToggle, rememberKeyToggle, compressToggle, baseUrlInput, cheapModelInput, strongModelInput, systemPromptInput]
+    [saveChatsToggle, rememberKeyToggle, compressToggle, baseUrlInput, systemPromptInput]
       .forEach((node) => node.addEventListener("change", saveLocal));
 
     el("send-btn").addEventListener("click", send);
