@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>tokengate — Chat BYOK</title>
+  <title>tokengate — Studio BYOK</title>
   <style>
     :root {
-      --bg: #0c1017;
-      --panel: #141a24;
-      --panel-2: #1a2230;
-      --text: #e6edf7;
-      --muted: #93a2b8;
-      --border: #273244;
-      --accent: #38bdf8;
+      --bg: #000000;
+      --panel: #090c14;
+      --panel-2: #111626;
+      --text: #f3f6ff;
+      --muted: #9aa7c7;
+      --border: #232c47;
+      --violet: #8b5cf6;
+      --cyan: #06b6d4;
+      --pink: #ec4899;
       --ok: #22c55e;
     }
     * { box-sizing: border-box; }
@@ -21,20 +23,24 @@
       height: 100%;
       margin: 0;
       font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(139, 92, 246, 0.16), transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(6, 182, 212, 0.14), transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(236, 72, 153, 0.10), transparent 45%),
+        var(--bg);
       color: var(--text);
     }
     .shell {
       height: 100%;
       display: grid;
-      grid-template-columns: 250px 1fr;
+      grid-template-columns: 256px 1fr;
     }
     @media (max-width: 820px) {
       .shell { grid-template-columns: 1fr; }
       aside.sidebar { display: none; }
     }
     aside.sidebar {
-      background: var(--panel);
+      background: rgba(9, 12, 20, 0.92);
       border-right: 1px solid var(--border);
       padding: 12px;
       display: flex;
@@ -43,7 +49,7 @@
       overflow: hidden;
     }
     .sidebar-top { display: flex; gap: 8px; }
-    .sidebar-top button { flex: 1; }
+    .sidebar-top button { flex: 1; white-space: nowrap; }
     .thread-list {
       flex: 1;
       overflow-y: auto;
@@ -56,8 +62,8 @@
       text-align: left;
       background: transparent;
       border: 1px solid transparent;
-      padding: 8px 10px;
-      border-radius: 9px;
+      padding: 9px 11px;
+      border-radius: 10px;
       font-weight: 500;
       color: var(--muted);
       white-space: nowrap;
@@ -65,8 +71,8 @@
       text-overflow: ellipsis;
     }
     .thread-item.active {
-      background: var(--panel-2);
-      border-color: var(--border);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(6, 182, 212, 0.16));
+      border-color: rgba(139, 92, 246, 0.55);
       color: var(--text);
     }
 
@@ -78,7 +84,8 @@
     }
     header {
       border-bottom: 1px solid var(--border);
-      background: var(--panel);
+      background: rgba(9, 12, 20, 0.88);
+      backdrop-filter: blur(10px);
       padding: 10px 16px;
       display: flex;
       flex-wrap: wrap;
@@ -86,14 +93,21 @@
       align-items: center;
       justify-content: space-between;
     }
-    .brand { display: flex; align-items: center; gap: 8px; }
-    .brand h1 { margin: 0; font-size: 1rem; }
+    .brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      background: linear-gradient(90deg, #a78bfa, #22d3ee, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
     .badge {
       font-size: 0.72rem;
-      padding: 2px 8px;
+      padding: 2px 9px;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      color: var(--muted);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      color: #67e8f9;
+      background: rgba(6, 182, 212, 0.1);
     }
     .key-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     select, input, button, textarea {
@@ -101,16 +115,22 @@
       color: var(--text);
       background: var(--panel-2);
       border: 1px solid var(--border);
-      border-radius: 9px;
+      border-radius: 10px;
       padding: 6px 10px;
     }
-    button { cursor: pointer; font-weight: 600; }
-    button:hover { border-color: var(--accent); }
-    button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+    button { cursor: pointer; font-weight: 600; transition: border-color 0.15s, transform 0.1s; }
+    button:hover { border-color: var(--cyan); }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      background: linear-gradient(90deg, var(--violet), var(--pink));
+      border: none;
+      color: #fff;
+      white-space: nowrap;
+    }
     .muted { color: var(--muted); font-size: 0.76rem; }
 
     details.settings {
-      background: var(--panel);
+      background: rgba(9, 12, 20, 0.92);
       border-bottom: 1px solid var(--border);
       padding: 8px 16px;
     }
@@ -118,7 +138,7 @@
       cursor: pointer;
       font-size: 0.82rem;
       font-weight: 600;
-      color: var(--muted);
+      color: #c4b5fd;
     }
     .grid {
       margin-top: 10px;
@@ -140,15 +160,15 @@
       margin: 0;
       background: var(--bg);
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       padding: 8px 10px;
       font-size: 0.74rem;
       max-height: 140px;
       overflow: auto;
       white-space: pre-wrap;
     }
-    .keep { color: #86efac; }
-    .drop { color: #f87171; opacity: 0.75; }
+    .keep { color: #4ade80; }
+    .drop { color: #fb7185; opacity: 0.75; }
 
     .chat-stream {
       overflow-y: auto;
@@ -156,36 +176,96 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
-      max-width: 920px;
+      max-width: 940px;
       width: 100%;
       margin: 0 auto;
     }
     .bubble {
       max-width: 82%;
-      padding: 11px 14px;
-      border-radius: 14px;
+      padding: 12px 15px;
+      border-radius: 16px;
       border: 1px solid var(--border);
-      background: var(--panel);
+      background: rgba(17, 22, 38, 0.92);
       white-space: pre-wrap;
-      line-height: 1.5;
+      line-height: 1.55;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
-    .bubble.user { align-self: flex-end; background: #0c2942; border-color: #0284c7; }
-    .bubble.assistant { align-self: flex-start; }
-    .bubble-meta { font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; }
+    .bubble.user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.35), rgba(6, 182, 212, 0.25));
+      border-color: rgba(167, 139, 250, 0.65);
+    }
+    .bubble.assistant { align-self: flex-start; border-color: rgba(34, 211, 238, 0.28); }
+    .bubble-meta { font-size: 0.7rem; color: var(--muted); margin-bottom: 5px; }
+    .bubble img {
+      margin-top: 8px;
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .file-badges {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .file-tag {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.14);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      color: #cffafe;
+    }
 
     .composer-wrap {
       border-top: 1px solid var(--border);
-      background: var(--panel);
+      background: rgba(9, 12, 20, 0.94);
       padding: 12px 16px;
     }
     .composer-inner {
-      max-width: 920px;
+      max-width: 940px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 8px;
     }
+    .attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .att-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid rgba(236, 72, 153, 0.45);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.75rem;
+    }
+    .att-chip img { width: 22px; height: 22px; object-fit: cover; border-radius: 50%; }
     .composer { display: flex; gap: 8px; align-items: flex-end; }
+    .icon-btn {
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+    .icon-btn:hover {
+      border-color: var(--cyan);
+      color: #fff;
+    }
     .composer textarea {
       flex: 1;
       min-height: 48px;
@@ -216,7 +296,7 @@
         </div>
 
         <div class="key-bar">
-          <input id="api-key-input" type="password" autocomplete="off" placeholder="API key (solo RAM si no marcas recordar)..." size="26" />
+          <input id="api-key-input" type="password" autocomplete="off" placeholder="API key (solo RAM si no marcas recordar)..." size="24" />
           <button id="forget-key-btn" type="button">Olvidar</button>
           <span id="status-text" class="muted">Sin clave</span>
         </div>
@@ -240,7 +320,7 @@
         </div>
 
         <label style="margin-top:10px;">System prompt
-          <textarea id="system-prompt" style="min-height:54px;">Eres un agente técnico de tokengate. Responde de forma clara, directa y accionable.</textarea>
+          <textarea id="system-prompt" style="min-height:54px;">Eres un asistente útil, natural y directo. Responde con claridad y sin rodeos.</textarea>
         </label>
 
         <div class="checks">
@@ -265,8 +345,26 @@
 
       <footer class="composer-wrap">
         <div class="composer-inner">
+          <div id="attachments" class="attachments"></div>
           <div class="composer">
-            <textarea id="prompt-input" placeholder="Escribe un mensaje o pega un log... (Enter envía, Shift+Enter salto)"></textarea>
+            <input id="file-input" type="file" accept="image/*" multiple hidden />
+            <input id="doc-input" type="file" accept=".txt,.md,.log,.json,.csv,.xml,.yaml,.yml,.py,.js,.ts,.rs,.html,.css,.pdf" multiple hidden />
+
+            <button id="attach-btn" class="icon-btn" type="button" title="Adjuntar imagen" aria-label="Adjuntar imagen">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="M21 15l-5-5L5 21" />
+              </svg>
+            </button>
+
+            <button id="doc-btn" class="icon-btn" type="button" title="Adjuntar archivo" aria-label="Adjuntar archivo">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+              </svg>
+            </button>
+
+            <textarea id="prompt-input" placeholder="Escribe un mensaje, pega un log o adjunta fotos/archivos... (Enter envía)"></textarea>
             <button id="send-btn" class="primary" type="button">Enviar</button>
           </div>
         </div>
@@ -275,10 +373,13 @@
   </div>
 
   <script>
-    const STORE_DATA = "tokengate_byok_store_v1";
+    const STORE_DATA = "tokengate_byok_store_v2";
     const STORE_KEY = "tokengate_byok_key_v1";
     const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+    const DEFAULT_SYSTEM_PROMPT = "Eres un asistente útil, natural y directo. Responde con claridad y sin rodeos.";
+    const MAX_TEXT_CHARS = 60000;
     const CRITICAL_RE = /\b(ERROR|PANIC|FATAL|Exception)\b/;
+    const TEXT_EXT_RE = /\.(txt|md|log|json|csv|xml|ya?ml|py|js|ts|rs|html|css|sh|toml|ini|sql)$/i;
 
     const el = (id) => document.getElementById(id);
     const providerSelect = el("provider-select");
@@ -290,8 +391,12 @@
     const saveChatsToggle = el("save-chats-toggle");
     const rememberKeyToggle = el("remember-key-toggle");
     const promptInput = el("prompt-input");
+    const fileInput = el("file-input");
+    const docInput = el("doc-input");
 
     let sessionApiKey = "";
+    let pendingImages = [];
+    let pendingFiles = [];
     let state = {
       activeId: "t1",
       threads: [{ id: "t1", title: "Nueva conversación", messages: [] }]
@@ -317,7 +422,6 @@
       const seen = new Set();
       const kept = [];
       const diff = [];
-
       for (const line of lines) {
         const t = line.trim();
         if (!t) continue;
@@ -343,6 +447,47 @@
         div.textContent = `${d.type === "keep" ? "+ " : "- "}${d.line}`;
         box.appendChild(div);
       }
+    }
+
+    function renderAttachments() {
+      const wrap = el("attachments");
+      wrap.innerHTML = "";
+
+      pendingImages.forEach((img, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "att-chip";
+        const thumb = document.createElement("img");
+        thumb.src = img.dataUrl;
+        const name = document.createElement("span");
+        name.textContent = img.name;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "x";
+        rm.style.padding = "1px 6px";
+        rm.addEventListener("click", () => {
+          pendingImages.splice(idx, 1);
+          renderAttachments();
+        });
+        chip.append(thumb, name, rm);
+        wrap.appendChild(chip);
+      });
+
+      pendingFiles.forEach((f, idx) => {
+        const chip = document.createElement("div");
+        chip.className = "att-chip";
+        const name = document.createElement("span");
+        name.textContent = f.kind === "unsupported" ? `${f.name} (no soportado)` : f.name;
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "x";
+        rm.style.padding = "1px 6px";
+        rm.addEventListener("click", () => {
+          pendingFiles.splice(idx, 1);
+          renderAttachments();
+        });
+        chip.append(name, rm);
+        wrap.appendChild(chip);
+      });
     }
 
     function renderSidebar() {
@@ -374,8 +519,27 @@
         meta.className = "bubble-meta";
         meta.textContent = m.meta || (m.role === "user" ? "Tú" : "Agente");
         const body = document.createElement("div");
-        body.textContent = m.content;
+        body.textContent = m.content || "";
         div.append(meta, body);
+
+        if (Array.isArray(m.images)) {
+          for (const src of m.images) {
+            const img = document.createElement("img");
+            img.src = src;
+            div.appendChild(img);
+          }
+        }
+        if (Array.isArray(m.files) && m.files.length) {
+          const tags = document.createElement("div");
+          tags.className = "file-badges";
+          for (const f of m.files) {
+            const tag = document.createElement("span");
+            tag.className = "file-tag";
+            tag.textContent = f.name;
+            tags.appendChild(tag);
+          }
+          div.appendChild(tags);
+        }
         stream.appendChild(div);
       }
       stream.scrollTop = stream.scrollHeight;
@@ -394,7 +558,6 @@
       } else {
         localStorage.removeItem(STORE_DATA);
       }
-
       if (rememberKeyToggle.checked && sessionApiKey) {
         localStorage.setItem(STORE_KEY, sessionApiKey);
       } else {
@@ -410,11 +573,11 @@
           saveChatsToggle.checked = true;
           if (d.provider) providerSelect.value = d.provider;
           if (d.baseUrl) baseUrlInput.value = d.baseUrl;
-          const loadedModel = d.model || d.cheapModel || d.strongModel || DEFAULT_GEMINI_MODEL;
-          modelInput.value = providerSelect.value === "gemini"
-            ? normalizeGeminiModel(loadedModel)
-            : loadedModel;
-          if (d.systemPrompt) systemPromptInput.value = d.systemPrompt;
+          const loaded = d.model || DEFAULT_GEMINI_MODEL;
+          modelInput.value = providerSelect.value === "gemini" ? normalizeGeminiModel(loaded) : loaded;
+          if (d.systemPrompt && !/pasarela|integración|tokengate/i.test(d.systemPrompt)) {
+            systemPromptInput.value = d.systemPrompt;
+          }
           if (typeof d.compress === "boolean") compressToggle.checked = d.compress;
           if (d.state?.threads?.length) state = d.state;
         }
@@ -429,23 +592,45 @@
       syncModelBadge();
     }
 
-    async function askBYOK(messages) {
+    function buildPromptWithFiles(text, files) {
+      const textFiles = (files || []).filter((f) => f.kind === "text" && f.textContent);
+      if (!textFiles.length) return text;
+      const blocks = textFiles.map((f) => `[Archivo: ${f.name}]\n${f.textContent}`).join("\n\n");
+      return text ? `${text}\n\n${blocks}` : blocks;
+    }
+
+    async function askChatBYOK(messages) {
       if (!sessionApiKey) throw new Error("Pega tu API key arriba.");
       const model = providerSelect.value === "gemini"
         ? normalizeGeminiModel(modelInput.value)
         : (modelInput.value || "").trim();
       modelInput.value = model;
       syncModelBadge();
-
       const root = baseUrlInput.value.trim().replace(/\/+$/, "");
-      const sys = systemPromptInput.value.trim();
+      const sys = systemPromptInput.value.trim() || DEFAULT_SYSTEM_PROMPT;
 
       if (providerSelect.value === "gemini") {
         const url = `${root}/models/${encodeURIComponent(model)}:generateContent`;
-        const contents = messages.map((m) => ({
-          role: m.role === "assistant" ? "model" : "user",
-          parts: [{ text: m.content }]
-        }));
+        const contents = messages.map((m) => {
+          const parts = [];
+          const combinedText = buildPromptWithFiles(m.content || "", m.files);
+          if (combinedText) parts.push({ text: combinedText });
+          if (Array.isArray(m.images)) {
+            for (const dataUrl of m.images) {
+              const match = /^data:(.+?);base64,(.+)$/.exec(dataUrl);
+              if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+            }
+          }
+          if (Array.isArray(m.files)) {
+            for (const f of m.files) {
+              if (f.kind === "pdf" && f.dataUrl) {
+                const match = /^data:(.+?);base64,(.+)$/.exec(f.dataUrl);
+                if (match) parts.push({ inlineData: { mimeType: match[1] || "application/pdf", data: match[2] } });
+              }
+            }
+          }
+          return { role: m.role === "assistant" ? "model" : "user", parts };
+        });
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": sessionApiKey },
@@ -453,8 +638,17 @@
         });
         if (!res.ok) throw new Error(`Gemini ${res.status}: ${(await res.text()).slice(0, 220)}`);
         const data = await res.json();
-        const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "(Sin texto)";
-        return { reply, usage: data?.usageMetadata || null, model };
+        const parts = data?.candidates?.[0]?.content?.parts || [];
+        const reply = parts.map((p) => p.text || "").join("").trim() || "(Sin texto)";
+        const images = parts
+          .filter((p) => p.inlineData?.data)
+          .map((p) => `data:${p.inlineData.mimeType || "image/png"};base64,${p.inlineData.data}`);
+        return { reply, images, usage: data?.usageMetadata || null, model };
+      }
+
+      const hasPdf = messages.some((m) => Array.isArray(m.files) && m.files.some((f) => f.kind === "pdf"));
+      if (hasPdf) {
+        throw new Error("En modo OpenAI/Compatible este cliente no envía PDFs; usa Gemini o adjunta texto/imágenes.");
       }
 
       const res = await fetch(`${root}/chat/completions`, {
@@ -462,36 +656,62 @@
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionApiKey}` },
         body: JSON.stringify({
           model,
-          messages: [{ role: "system", content: sys }, ...messages.map((m) => ({ role: m.role, content: m.content }))]
+          messages: [
+            { role: "system", content: sys },
+            ...messages.map((m) => {
+              const combinedText = buildPromptWithFiles(m.content || "", m.files);
+              return {
+                role: m.role,
+                content: m.images?.length
+                  ? [
+                      ...(combinedText ? [{ type: "text", text: combinedText }] : []),
+                      ...m.images.map((url) => ({ type: "image_url", image_url: { url } }))
+                    ]
+                  : combinedText
+              };
+            })
+          ]
         })
       });
       if (!res.ok) throw new Error(`API ${res.status}: ${(await res.text()).slice(0, 220)}`);
       const data = await res.json();
       const reply = data?.choices?.[0]?.message?.content || "(Sin texto)";
-      return { reply, usage: data?.usage || null, model };
+      return { reply, images: [], usage: data?.usage || null, model };
     }
 
     async function send() {
       const raw = promptInput.value.trim();
-      if (!raw) return;
+      const supportedFiles = pendingFiles.filter((f) => f.kind !== "unsupported");
+      if (!raw && !pendingImages.length && !supportedFiles.length) return;
 
+      const unsupportedNames = pendingFiles.filter((f) => f.kind === "unsupported").map((f) => f.name);
       const report = compressText(raw);
       renderDiff(report.diff);
+      const payload = compressToggle.checked && raw ? (report.compressedText || raw) : raw;
+
+      const imgs = pendingImages.map((x) => x.dataUrl);
+      const files = supportedFiles.map((x) => ({ ...x }));
+      pendingImages = [];
+      pendingFiles = [];
+      renderAttachments();
 
       const thread = activeThread();
-      const payload = compressToggle.checked ? (report.compressedText || raw) : raw;
       if (thread.messages.length === 0) {
-        thread.title = raw.slice(0, 36) || "Nueva conversación";
+        thread.title = (raw || imgs.length ? "Imagen adjunta" : files[0]?.name || "Conversación").slice(0, 36);
       }
-      thread.messages.push({ role: "user", content: payload, meta: "Tú" });
+
+      thread.messages.push({ role: "user", content: payload, images: imgs, files, meta: "Tú" });
       promptInput.value = "";
       renderSidebar();
       renderChat();
 
       el("status-text").textContent = "Enviando...";
       try {
-        const { reply, usage, model } = await askBYOK(thread.messages);
-        thread.messages.push({ role: "assistant", content: reply, meta: model });
+        const { reply, images, usage, model } = await askChatBYOK(thread.messages);
+        const suffix = unsupportedNames.length
+          ? `\n\n[Aviso: no se pudieron leer en navegador: ${unsupportedNames.join(", ")}]`
+          : "";
+        thread.messages.push({ role: "assistant", content: `${reply}${suffix}`, images, meta: model });
         el("usage-box").textContent = usage ? JSON.stringify(usage, null, 2) : "Sin usage.";
         renderChat();
         saveLocal();
@@ -502,6 +722,50 @@
         el("status-text").textContent = `Error: ${err.message}`;
       }
     }
+
+    el("attach-btn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", async (e) => {
+      for (const f of Array.from(e.target.files || [])) {
+        const dataUrl = await new Promise((resolve) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.readAsDataURL(f);
+        });
+        pendingImages.push({ name: f.name, dataUrl });
+      }
+      fileInput.value = "";
+      renderAttachments();
+    });
+
+    el("doc-btn").addEventListener("click", () => docInput.click());
+    docInput.addEventListener("change", async (e) => {
+      for (const f of Array.from(e.target.files || [])) {
+        const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+        const isText = (f.type && f.type.startsWith("text/")) || TEXT_EXT_RE.test(f.name);
+        if (isPdf) {
+          const dataUrl = await new Promise((resolve) => {
+            const r = new FileReader();
+            r.onload = () => resolve(r.result);
+            r.readAsDataURL(f);
+          });
+          pendingFiles.push({ name: f.name, kind: "pdf", dataUrl });
+        } else if (isText) {
+          const fullText = await new Promise((resolve) => {
+            const r = new FileReader();
+            r.onload = () => resolve(String(r.result || ""));
+            r.readAsText(f);
+          });
+          const truncated = fullText.length > MAX_TEXT_CHARS
+            ? `${fullText.slice(0, MAX_TEXT_CHARS)}\n...[truncado a ${MAX_TEXT_CHARS} caracteres]`
+            : fullText;
+          pendingFiles.push({ name: f.name, kind: "text", textContent: truncated });
+        } else {
+          pendingFiles.push({ name: f.name, kind: "unsupported" });
+        }
+      }
+      docInput.value = "";
+      renderAttachments();
+    });
 
     providerSelect.addEventListener("change", () => {
       if (providerSelect.value === "gemini") {
@@ -515,10 +779,7 @@
       saveLocal();
     });
 
-    modelInput.addEventListener("input", () => {
-      syncModelBadge();
-      saveLocal();
-    });
+    modelInput.addEventListener("input", () => { syncModelBadge(); saveLocal(); });
 
     apiKeyInput.addEventListener("input", (e) => {
       sessionApiKey = e.target.value.trim();
