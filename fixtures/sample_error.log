@@ -1,0 +1,6 @@
+INFO worker started
+INFO heartbeat ok
+INFO heartbeat ok
+INFO heartbeat ok
+WARN slow query 120ms
+ERROR connection refused on db:5432

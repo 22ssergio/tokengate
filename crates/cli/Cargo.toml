@@ -1,0 +1,8 @@
+[package]
+name = "tokengate-cli"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+tokengate-compressor = { path = "../compressor" }
+tokengate-router = { path = "../router" }
