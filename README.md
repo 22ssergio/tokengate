@@ -1,4 +1,4 @@
-# tokengate Studio
+# TOKENGATE
 
 A lightweight, offline-first web interface (no backend) for iterating with **Gemini** in BYOK (*Bring Your Own Key*) mode, featuring a standalone header language selector (7 languages + automatic `rtl` support for Arabic), log compression, a quick engineering journal, and browser QA helpers.
 
