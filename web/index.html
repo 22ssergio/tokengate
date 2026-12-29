@@ -477,6 +477,11 @@
           <button id="tb-export-md-btn" type="button">Exportar diario MD</button>
         </div>
         <pre id="tb-diario-out" class="box">Sin entradas todavia.</pre>
+        <div class="checks">
+          <label><input id="tb-inyectar-check" type="checkbox" /> Inyectar notas relevantes del diario al systemPrompt</label>
+          <span id="tb-inyectar-info" class="muted"></span>
+        </div>
+        <div id="tb-diario-pins" class="checks"></div>
 
         <div class="prompt-row">
           <label>Error o log a traducir
@@ -1436,7 +1441,11 @@
       // Panel de relevo aislado: usa SOLO claves propias, sin tocar SSE, BYOK ni chats.
       const TB_KEY_DIARIO = "tokengate_byok_diario_v1";
       const TB_KEY_QA = "tokengate_byok_qa_v1";
+      const TB_KEY_INYECTAR = "tokengate_byok_diario_inyectar_v1";
       const TB_MAX_ENTRIES = 200;
+      const TB_MAX_NOTAS = 3;
+      const TB_MAX_NOTA_CHARS = 240;
+      const TB_MARCA = "\n\nNotas relevantes del diario del proyecto:\n";
       const TB_UMBRAL = 20;
       const TB_CRITICAL_RE = /\b(ERROR|PANIC|FATAL|Exception)\b/;
 
@@ -1523,18 +1532,112 @@
       }
 
       // --- 1) Diario de 3 lineas ---
+      function renderPines() {
+        const wrap = tbEl("tb-diario-pins");
+        const arr = tbLeer(TB_KEY_DIARIO, []);
+        const lista = Array.isArray(arr) ? arr : [];
+        wrap.textContent = "";
+        if (!lista.length) return;
+        const titulo = document.createElement("span");
+        titulo.className = "muted";
+        titulo.textContent = "Fijar notas:";
+        wrap.append(titulo);
+        lista.slice(-10).reverse().forEach((e, pos) => {
+          const idx = lista.length - 1 - pos;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.textContent = (e.pinned ? "★ Fijada " : "☆ Fijar ") + `#${idx + 1}`;
+          btn.addEventListener("click", () => {
+            const actual = tbLeer(TB_KEY_DIARIO, []);
+            if (!Array.isArray(actual) || !actual[idx]) return;
+            actual[idx].pinned = !actual[idx].pinned;
+            tbGuardar(TB_KEY_DIARIO, actual);
+            renderDiario();
+          });
+          wrap.append(btn);
+        });
+      }
+
       function renderDiario() {
         const entradas = tbLeer(TB_KEY_DIARIO, []);
         const box = tbEl("tb-diario-out");
-        if (!Array.isArray(entradas) || !entradas.length) {
+        const lista = Array.isArray(entradas) ? entradas : [];
+        const fijadas = lista.filter((e) => e && e.pinned).length;
+        tbEl("tb-inyectar-info").textContent = `${lista.length} entradas · ${fijadas} fijadas · max ${TB_MAX_NOTAS} inyectadas`;
+        if (!lista.length) {
           box.textContent = "Sin entradas todavia.";
+          renderPines();
           return;
         }
-        const recientes = entradas.slice(-10).reverse();
+        const recientes = lista.slice(-10).reverse();
         box.textContent = "# Diario de decisiones (tokengate Studio)\n\n" + recientes.map((e) =>
-          `## ${e.fecha || "?"}\n- **Problema:** ${e.problema || "?"}\n- **Cambio:** ${e.cambio || "?"}\n- **Como probarlo:** ${e.prueba || "?"}`
+          `## ${e.fecha || "?"}${e.pinned ? " [FIJADA]" : ""}\n- **Problema:** ${e.problema || "?"}\n- **Cambio:** ${e.cambio || "?"}\n- **Como probarlo:** ${e.prueba || "?"}`
         ).join("\n\n") + "\n";
+        renderPines();
       }
+
+      // Inyeccion opcional al systemPrompt antes de enviar (captura, sin tocar handleSend ni SSE/BYOK).
+      function tbPalabras(texto) {
+        return new Set(String(texto || "").toLowerCase().match(/[a-z0-9_-]{3,}/g) || []);
+      }
+
+      function tbNotaLinea(e) {
+        const partes = [e.problema, e.cambio, e.prueba].map((x) => String(x || "").trim()).filter(Boolean);
+        const linea = partes.join(" | ").replace(/\s+/g, " ").slice(0, TB_MAX_NOTA_CHARS);
+        return (e.pinned ? "[FIJADA] " : "") + linea;
+      }
+
+      function tbNotasRelevantes(textoUsuario) {
+        const palabras = tbPalabras(textoUsuario);
+        const arr = tbLeer(TB_KEY_DIARIO, []);
+        const lista = Array.isArray(arr) ? arr : [];
+        return lista.map((e, idx) => {
+          const texto = [e.problema, e.cambio, e.prueba].join(" ").toLowerCase();
+          const palabrasNota = texto.match(/[a-z0-9_-]{3,}/g) || [];
+          const coincidencias = palabrasNota.reduce((n, p) => n + (palabras.has(p) ? 1 : 0), 0);
+          return { e, idx, score: coincidencias + (e.pinned ? 3 : 0) };
+        })
+          .filter((x) => x.score > 0)
+          .sort((a, b) => b.score - a.score || b.idx - a.idx)
+          .slice(0, TB_MAX_NOTAS)
+          .map((x) => "- " + tbNotaLinea(x.e));
+      }
+
+      const tbInyectar = tbEl("tb-inyectar-check");
+      try { tbInyectar.checked = tbLeer(TB_KEY_INYECTAR, false) === true; } catch (_) {}
+      tbInyectar.addEventListener("change", () => tbGuardar(TB_KEY_INYECTAR, tbInyectar.checked));
+
+      function tbQuitarNotas(texto) {
+        const txt = String(texto || "");
+        const i = txt.indexOf(TB_MARCA);
+        return i >= 0 ? txt.slice(0, i) : txt;
+      }
+
+      function tbInyectarAntesDeEnviar() {
+        if (!tbInyectar.checked) return () => {};
+        const sy = tbEl("system-prompt");
+        const pi = tbEl("prompt-input");
+        if (!sy || !pi) return () => {};
+        const base = tbQuitarNotas(sy.value);
+        const notas = tbNotasRelevantes(pi.value);
+        if (!notas.length) return () => {};
+        sy.value = base + TB_MARCA + notas.join("\n");
+        return () => { sy.value = base; };
+      }
+
+      document.addEventListener("click", (e) => {
+        if (e.target && e.target.closest && e.target.closest("#send-btn")) {
+          const restaurar = tbInyectarAntesDeEnviar();
+          setTimeout(restaurar, 0);
+        }
+      }, true);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.target && e.target.id === "prompt-input" && e.key === "Enter" && !e.shiftKey) {
+          const restaurar = tbInyectarAntesDeEnviar();
+          setTimeout(restaurar, 0);
+        }
+      }, true);
 
       tbEl("tb-diario-btn").addEventListener("click", () => {
         const problema = tbEl("tb-problema").value.trim();
