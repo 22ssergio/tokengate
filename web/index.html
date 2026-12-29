@@ -392,6 +392,11 @@
         </div>
       </header>
 
+      <div class="muted" style="padding:6px 12px;">
+        <strong>¿Por qué una API key?</strong> tokengate no tiene backend: tu navegador conecta directamente con Gemini. La clave se queda en tu equipo (en memoria, o guardada en este navegador si marcas «Recordar») y solo se envía a la API.
+        Para sacarla: entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:inherit;">Google AI Studio</a>, inicia sesión, pulsa «Create API key», copia la clave y pégala arriba.
+      </div>
+
       <details class="settings">
         <summary>Ajustes BYOK, presets, memoria y telemetría</summary>
         <div class="grid">
@@ -460,7 +465,15 @@
 
       <main id="chat-stream" class="chat-stream" aria-live="polite"></main>
       <details class="settings" id="tb-panel">
-        <summary>Herramientas de relevo: Diario, Traductor y QA</summary>
+        <summary>Notas, compresor y pruebas</summary>
+        <div id="tb-help" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;">
+          <div class="muted" style="flex:1;">
+            <strong>Diario:</strong> guarda cada decisión en 3 líneas (problema, cambio y cómo probarlo).<br />
+            <strong>Traductor/compresión:</strong> pega un error o log; si es largo, se comprime.<br />
+            <strong>QA:</strong> comprueba en el navegador que el Studio funciona (verde/rojo).
+          </div>
+          <button id="tb-help-close" type="button" aria-label="Cerrar ayuda" title="Cerrar ayuda">×</button>
+        </div>
         <div class="grid">
           <label>Problema
             <input id="tb-problema" type="text" maxlength="600" placeholder="Que pasaba" />
@@ -1844,6 +1857,18 @@
       });
 
       renderDiario();
+    })();
+  </script>
+  <script>
+    (function () {
+      const KEY = "tokengate_tb_help_dismissed_v1";
+      const help = document.getElementById("tb-help");
+      if (!help) return;
+      try { if (localStorage.getItem(KEY) === "1") { help.remove(); return; } } catch (_) {}
+      document.getElementById("tb-help-close").addEventListener("click", function () {
+        help.remove();
+        try { localStorage.setItem(KEY, "1"); } catch (_) {}
+      });
     })();
   </script>
 </body>
