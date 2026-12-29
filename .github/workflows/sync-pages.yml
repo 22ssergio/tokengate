@@ -1,0 +1,56 @@
+name: Sync GitHub Pages mirror
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'web/index.html'
+      - 'web/tokengate-demo.html'
+      - '.github/workflows/sync-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check if mirror token is configured
+        id: token
+        env:
+          PAGES_SYNC_TOKEN: ${{ secrets.PAGES_SYNC_TOKEN }}
+        run: |
+          if [ -n "$PAGES_SYNC_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "PAGES_SYNC_TOKEN no configurado: se omite la sincronizacion automatica del espejo."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.present == 'true'
+
+      - name: Checkout Pages mirror
+        if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: tokengate-ai/tokengate-ai.github.io
+          token: ${{ secrets.PAGES_SYNC_TOKEN }}
+          path: pages
+
+      - name: Sync index and remove obsolete demo
+        if: steps.token.outputs.present == 'true'
+        run: |
+          cp web/index.html pages/index.html
+          rm -f pages/tokengate-demo.html
+          cd pages
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "El espejo ya esta al dia."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Sync tokengate web build from main"
+          git push origin main
