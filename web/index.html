@@ -388,14 +388,10 @@
         <div class="key-bar">
           <input id="api-key-input" type="password" autocomplete="off" placeholder="API key del proveedor activo..." size="24" />
           <button id="forget-key-btn" type="button">Olvidar</button>
+          <button type="button" data-tg-open="key" aria-haspopup="dialog">¿API key?</button>
           <span id="status-text" class="muted">Sin clave</span>
         </div>
       </header>
-
-      <div class="muted" style="padding:6px 12px;">
-        <strong>¿Por qué una API key?</strong> tokengate no tiene backend: tu navegador conecta directamente con Gemini. La clave se queda en tu equipo (en memoria, o guardada en este navegador si marcas «Recordar») y solo se envía a la API.
-        Para sacarla: entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="color:inherit;">Google AI Studio</a>, inicia sesión, pulsa «Create API key», copia la clave y pégala arriba.
-      </div>
 
       <details class="settings">
         <summary>Ajustes BYOK, presets, memoria y telemetría</summary>
@@ -466,14 +462,7 @@
       <main id="chat-stream" class="chat-stream" aria-live="polite"></main>
       <details class="settings" id="tb-panel">
         <summary>Notas, compresor y pruebas</summary>
-        <div id="tb-help" style="display:flex;gap:8px;align-items:flex-start;margin:8px 0;">
-          <div class="muted" style="flex:1;">
-            <strong>Diario:</strong> guarda cada decisión en 3 líneas (problema, cambio y cómo probarlo).<br />
-            <strong>Traductor/compresión:</strong> pega un error o log; si es largo, se comprime.<br />
-            <strong>QA:</strong> comprueba en el navegador que el Studio funciona (verde/rojo).
-          </div>
-          <button id="tb-help-close" type="button" aria-label="Cerrar ayuda" title="Cerrar ayuda">×</button>
-        </div>
+        <div class="checks"><button type="button" data-tg-open="panel" aria-haspopup="dialog">Guía del panel</button></div>
         <div class="grid">
           <label>Problema
             <input id="tb-problema" type="text" maxlength="600" placeholder="Que pasaba" />
@@ -1859,16 +1848,59 @@
       renderDiario();
     })();
   </script>
+  <style>
+    #tg-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    .tg-card { position: relative; width: min(520px, 100%); max-height: 90vh; overflow: auto; padding: 20px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px; line-height: 1.5; }
+    #tg-close { position: absolute; top: 10px; right: 10px; }
+    .tg-tabs { display: flex; gap: 8px; margin-right: 44px; }
+    .tg-tabs [aria-selected="true"] { border-color: var(--violet); background: var(--panel-2); }
+    .tg-card a { color: var(--cyan); }
+  </style>
+  <div id="tg-modal" hidden>
+    <div class="tg-card" role="dialog" aria-modal="true" aria-label="Ayuda">
+      <button id="tg-close" type="button" aria-label="Cerrar">×</button>
+      <div class="tg-tabs" role="tablist">
+        <button type="button" role="tab" data-tg-tab="key">API key</button>
+        <button type="button" role="tab" data-tg-tab="panel">Guía del panel</button>
+      </div>
+      <div role="tabpanel" data-tg-pane="key">
+        <p><strong>¿Por qué hace falta?</strong> tokengate no tiene backend: tu navegador conecta directamente con Gemini. La clave se queda en tu equipo (en memoria, o guardada en este navegador si marcas «Recordar») y solo se envía a la API.</p>
+        <ol>
+          <li>Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> e inicia sesión.</li>
+          <li>Pulsa «Create API key».</li>
+          <li>Copia la clave y pégala en el campo de arriba del Studio.</li>
+        </ol>
+      </div>
+      <div role="tabpanel" data-tg-pane="panel">
+        <p><strong>Diario:</strong> guarda cada decisión en 3 líneas (problema, cambio y cómo probarlo).</p>
+        <p><strong>Traductor/compresión:</strong> pega un error o log; si es largo, se comprime.</p>
+        <p><strong>QA:</strong> comprueba en el navegador que el Studio funciona (verde/rojo).</p>
+      </div>
+    </div>
+  </div>
   <script>
     (function () {
-      const KEY = "tokengate_tb_help_dismissed_v1";
-      const help = document.getElementById("tb-help");
-      if (!help) return;
-      try { if (localStorage.getItem(KEY) === "1") { help.remove(); return; } } catch (_) {}
-      document.getElementById("tb-help-close").addEventListener("click", function () {
-        help.remove();
-        try { localStorage.setItem(KEY, "1"); } catch (_) {}
-      });
+      const modal = document.getElementById("tg-modal");
+      const close = document.getElementById("tg-close");
+      let previo = null;
+      function pestana(id) {
+        modal.querySelectorAll("[data-tg-tab]").forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tgTab === id)));
+        modal.querySelectorAll("[data-tg-pane]").forEach((c) => { c.hidden = c.dataset.tgPane !== id; });
+      }
+      function cerrar() {
+        modal.hidden = true;
+        if (previo) previo.focus();
+      }
+      document.querySelectorAll("[data-tg-open]").forEach((b) => b.addEventListener("click", () => {
+        previo = b;
+        pestana(b.dataset.tgOpen);
+        modal.hidden = false;
+        close.focus();
+      }));
+      modal.querySelectorAll("[data-tg-tab]").forEach((t) => t.addEventListener("click", () => pestana(t.dataset.tgTab)));
+      close.addEventListener("click", cerrar);
+      modal.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) cerrar(); });
     })();
   </script>
 </body>
