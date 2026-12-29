@@ -1,48 +1,33 @@
-tokengate
+# tokengate Studio
 
-Repository combining a Rust workspace for streaming log compression and policy-based LLM routing (crates/) with a standalone browser UI (tokengate Studio in web/index.html) mirrored to GitHub Pages.
+A lightweight, offline-first web interface (no backend) for iterating with **Gemini** in BYOK (*Bring Your Own Key*) mode, featuring a standalone header language selector (7 languages + automatic `rtl` support for Arabic), log compression, a quick engineering journal, and browser QA helpers.
 
-What Is Actually Here
+## What You Can Do With This AI
 
-Rust workspace (Cargo.toml, crates/):
+* **Direct Gemini chat (BYOK):** Send prompts and receive responses straight from the browser with no intermediate server.
+* **Log and error compression:** Paste long stack traces or logs to condense context and cut token burn while iterating.
+* **3-line engineering journal:** Record quick decisions (problem, change applied, and how to test it).
+* **Browser QA support:** Verify visible states (such as green/red indicators) and UI changes.
+* **Header internationalization (`#tg-lang-select`):** Switch between `ES`, `EN`, `FR`, `DE`, `JA`, `ZH`, and `AR` (with automatic `dir="rtl"` for Arabic) outside the modal.
+* **Help modal (`#tg-modal`):** Quick reference for API key setup and the panel guide.
 
-tokengate-compressor: streaming log filtering and deduplication (BufRead) while keeping critical lines (ERROR, PANIC, FATAL, Exception).
+## How to Activate It
 
-tokengate-router: cheap/strong model selection with fallback based on token budget and complexity heuristics.
+1. Open Studio in your browser (locally or from the public deployment).
+2. Go to [Google AI Studio](https://aistudio.google.com/apikey), sign in, and create a Gemini API key.
+3. Paste the key into the API key field in the top bar.
+4. Choose whether to keep it in memory only or remember it in the browser (if your build includes that toggle).
+5. Pick your language in the header dropdown (`#tg-lang-select`); if nothing is saved yet, it auto-detects from the browser and persists in `localStorage` under `tokengate_lang_v1`.
 
-tokengate-cli: CLI entry point reading files or stdin with JSON output.
+## Requirements
 
-Benchmarks & notes: BENCHMARKS.md (initial --release run on fixtures/bench_20k.log), DECISIONS.md, and ESTADO.md (handoff log).
+* **Modern browser** (such as Brave, Chrome, Edge, or Firefox) with JavaScript enabled and `localStorage` support.
+* **Valid Gemini API key** (direct client-to-API requests).
+* **For development or GitHub deployment:** Git and access to the repositories (`22ssergio/tokengate` as primary and, if using a public mirror, `tokengate-ai/tokengate-ai.github.io`).
 
-CI (.github/workflows/): automated cargo test, fmt, and clippy checks.
+## How It Is Built
 
-Browser UI (web/index.html): zero-framework BYOK interface for Gemini (localStorage persistence, streaming responses, 3-line engineering journal, client-side log compression/translator, browser QA checks, help modal #tg-modal, and 7-language I18N with rtl support for Arabic).
-
-Rust CLI — Quick Start
-
-cargo test --workspace --lib
-cargo run -p tokengate-cli -- --input fixtures/sample_error.log --max-tokens 1000
-
-Note: token savings reported in the CLI/benchmarks are a heuristic estimate (chars / 4), not an exact tokenizer count. See BENCHMARKS.md for the initial fixtures/bench_20k.log measurement.
-
-tokengate Studio (Web BYOK)
-
-Open web/index.html locally or via the public GitHub Pages mirror (tokengate-ai/tokengate-ai.github.io).
-
-Get a Gemini API key from Google AI Studio and paste it in the header (kept in memory or browser storage if enabled; no backend proxy).
-
-Switch language from the header selector (es, en, fr, de, ja, zh, ar, persisted in tokengate_lang_v1 with automatic dir="rtl" for Arabic).
-
-Use Notas, compresor y pruebas for the 3-line journal (Markdown export), log compression, and QA checks.
-
-Repository Workflow
-
-Primary repo: 22ssergio/tokengate (web/index.html is the source of truth for the web UI).
-
-Public mirror: tokengate-ai/tokengate-ai.github.io (index.html synced from web/index.html).
-
-Current Status & Caveats
-
-CLI / Rust core: workspace tests and initial benchmarks exist; provider flags in older notes may not match the Gemini-focused web UI.
-
-Web UI: Gemini is active; non-Gemini/media options in the selector are marked as upcoming/disabled. Storing API keys in localStorage is convenient for BYOK, not hardened secret storage.
+* **Zero-framework / vanilla HTML + CSS + JS:** Designed to run without heavy build steps or mandatory external UI frameworks.
+* **Backendless BYOK architecture:** Requests go directly from the browser to Gemini; your key is not routed through a custom backend.
+* **Self-contained I18N:** Dictionary for 7 languages (`es`, `en`, `fr`, `de`, `ja`, `zh`, `ar`), initial detection via `navigator.languages` / `navigator.language`, persistence in `localStorage` (`tokengate_lang_v1`), and automatic `document.documentElement.dir` (`rtl`/`ltr`) switching.
+* **Two-repository workflow:** Active edits in `web/index.html` inside the main repo, synced to `index.html` in the GitHub Pages mirror.
