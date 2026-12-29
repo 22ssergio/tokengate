@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" dir="ltr">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -1852,9 +1852,22 @@
     #tg-modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,0.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
     .tg-card { position: relative; width: min(520px, 100%); max-height: 90vh; overflow: auto; padding: 20px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px; line-height: 1.5; }
     #tg-close { position: absolute; top: 10px; right: 10px; }
-    .tg-tabs { display: flex; gap: 8px; margin-right: 44px; }
+    .tg-tabs { display: flex; gap: 8px; margin-right: 44px; flex-wrap: wrap; }
     .tg-tabs [aria-selected="true"] { border-color: var(--violet); background: var(--panel-2); }
     .tg-card a { color: var(--cyan); }
+    #tg-lang-details {
+      margin: 10px 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+    #tg-lang-summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+    .tg-lang-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tg-lang-btn[aria-pressed="true"] { border-color: var(--violet); background: var(--panel-2); }
+    [dir="rtl"] .tg-card { text-align: right; }
+    [dir="rtl"] #tg-close { right: auto; left: 10px; }
+    [dir="rtl"] .tg-tabs { margin-right: 0; margin-left: 44px; }
   </style>
   <div id="tg-modal" hidden>
     <div class="tg-card" role="dialog" aria-modal="true" aria-label="Ayuda">
@@ -1901,6 +1914,230 @@
       close.addEventListener("click", cerrar);
       modal.addEventListener("click", (e) => { if (e.target === modal) cerrar(); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) cerrar(); });
+    })();
+  </script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "tokengate_lang_v1";
+      const SUPPORTED = ["es", "en", "fr", "de", "ja", "zh", "ar"];
+      const OPTIONS = [
+        ["es", "Español"],
+        ["en", "English"],
+        ["fr", "Français"],
+        ["de", "Deutsch"],
+        ["ja", "日本語"],
+        ["zh", "中文"],
+        ["ar", "العربية"]
+      ];
+
+      const I18N = {
+        es: {
+          langLabel: "Idioma",
+          apiBtn: "¿API key?",
+          panelBtn: "Guía del panel",
+          summary: "Notas, compresor y pruebas",
+          tabKey: "API key",
+          tabPanel: "Guía del panel",
+          closeLabel: "Cerrar",
+          keyHtml:
+            "<p><strong>¿Por qué hace falta?</strong> tokengate no tiene backend: tu navegador conecta directamente con Gemini. La clave se queda en tu equipo (en memoria, o guardada en este navegador si marcas «Recordar») y solo se envía a la API.</p>" +
+            '<ol><li>Entra en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> e inicia sesión.</li>' +
+            "<li>Pulsa «Create API key».</li>" +
+            "<li>Copia la clave y pégala en el campo de arriba del Studio.</li></ol>",
+          panelHtml:
+            "<p><strong>Diario:</strong> guarda cada decisión en 3 líneas (problema, cambio y cómo probarlo).</p>" +
+            "<p><strong>Traductor/compresión:</strong> pega un error o log; si es largo, se comprime.</p>" +
+            "<p><strong>QA:</strong> comprueba en el navegador que el Studio funciona (verde/rojo).</p>"
+        },
+        en: {
+          langLabel: "Language",
+          apiBtn: "API key?",
+          panelBtn: "Panel guide",
+          summary: "Notes, compressor & checks",
+          tabKey: "API key",
+          tabPanel: "Panel guide",
+          closeLabel: "Close",
+          keyHtml:
+            "<p><strong>Why is it needed?</strong> tokengate has no backend: your browser connects directly to Gemini. Your key stays on your device (in memory, or saved in this browser if you check “Remember”) and is only sent to the API.</p>" +
+            '<ol><li>Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> and sign in.</li>' +
+            "<li>Click “Create API key”.</li>" +
+            "<li>Copy the key and paste it into the Studio field above.</li></ol>",
+          panelHtml:
+            "<p><strong>Journal:</strong> log each decision in 3 lines (issue, change, how to test).</p>" +
+            "<p><strong>Translator/compressor:</strong> paste an error or log; long ones get compressed.</p>" +
+            "<p><strong>QA:</strong> verify in the browser that Studio works (green/red).</p>"
+        },
+        fr: {
+          langLabel: "Langue",
+          apiBtn: "Clé API ?",
+          panelBtn: "Guide du panneau",
+          summary: "Notes, compresseur et tests",
+          tabKey: "Clé API",
+          tabPanel: "Guide du panneau",
+          closeLabel: "Fermer",
+          keyHtml:
+            "<p><strong>Pourquoi est-ce nécessaire ?</strong> tokengate n’a pas de backend : votre navigateur se connecte directement à Gemini. La clé reste sur votre appareil (en mémoire ou enregistrée si vous cochez « Mémoriser ») et n’est envoyée qu’à l’API.</p>" +
+            '<ol><li>Ouvrez <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> et connectez-vous.</li>' +
+            "<li>Cliquez sur « Create API key ».</li>" +
+            "<li>Copiez la clé et collez-la dans le champ du Studio ci-dessus.</li></ol>",
+          panelHtml:
+            "<p><strong>Journal :</strong> notez chaque décision en 3 lignes (problème, changement, test).</p>" +
+            "<p><strong>Traducteur/compression :</strong> collez une erreur ou un log ; s’il est long, il est compressé.</p>" +
+            "<p><strong>QA :</strong> vérifiez dans le navigateur que le Studio fonctionne (vert/rouge).</p>"
+        },
+        de: {
+          langLabel: "Sprache",
+          apiBtn: "API-Key?",
+          panelBtn: "Panel-Leitfaden",
+          summary: "Notizen, Kompressor & Tests",
+          tabKey: "API-Key",
+          tabPanel: "Panel-Leitfaden",
+          closeLabel: "Schließen",
+          keyHtml:
+            "<p><strong>Warum nötig?</strong> tokengate hat kein Backend: Dein Browser verbindet sich direkt mit Gemini. Der Schlüssel bleibt auf deinem Gerät (im Speicher oder im Browser bei „Merken“) und geht nur an die API.</p>" +
+            '<ol><li>Öffne <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> und melde dich an.</li>' +
+            "<li>Klicke auf „Create API key“.</li>" +
+            "<li>Kopiere den Schlüssel und füge ihn oben im Studio ein.</li></ol>",
+          panelHtml:
+            "<p><strong>Tagebuch:</strong> halte jede Entscheidung in 3 Zeilen fest (Problem, Änderung, Test).</p>" +
+            "<p><strong>Übersetzer/Kompression:</strong> Fehler oder Log einfügen; lange Logs werden komprimiert.</p>" +
+            "<p><strong>QA:</strong> prüfe im Browser, ob das Studio läuft (grün/rot).</p>"
+        },
+        ja: {
+          langLabel: "言語",
+          apiBtn: "APIキーとは？",
+          panelBtn: "パネルガイド",
+          summary: "メモ・圧縮・テスト",
+          tabKey: "APIキー",
+          tabPanel: "パネルガイド",
+          closeLabel: "閉じる",
+          keyHtml:
+            "<p><strong>なぜ必要？</strong> tokengateにはバックエンドがなく、ブラウザからGeminiへ直接接続します。キーは端末内（メモリ、または「記憶する」選択時はブラウザ内）に保持され、APIにのみ送信されます。</p>" +
+            '<ol><li><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> にアクセスしてログインします。</li>' +
+            "<li>「Create API key」を押します。</li>" +
+            "<li>キーをコピーして上部のStudio欄に貼り付けます。</li></ol>",
+          panelHtml:
+            "<p><strong>日誌：</strong>判断を3行（課題・変更・確認方法）で記録します。</p>" +
+            "<p><strong>翻訳/圧縮：</strong>エラーやログを貼り付けると、長い場合は圧縮されます。</p>" +
+            "<p><strong>QA：</strong>ブラウザでStudioの動作（緑/赤）を確認します。</p>"
+        },
+        zh: {
+          langLabel: "语言",
+          apiBtn: "API 密钥？",
+          panelBtn: "面板指南",
+          summary: "笔记、压缩与测试",
+          tabKey: "API 密钥",
+          tabPanel: "面板指南",
+          closeLabel: "关闭",
+          keyHtml:
+            "<p><strong>为什么需要？</strong> tokengate 没有后端，浏览器会直接连接 Gemini。密钥保留在你的设备上（内存中，或勾选“记住”后保存在浏览器中），仅发送至 API。</p>" +
+            '<ol><li>打开 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> 并登录。</li>' +
+            "<li>点击 “Create API key”。</li>" +
+            "<li>复制密钥并粘贴到上方 Studio 的输入框中。</li></ol>",
+          panelHtml:
+            "<p><strong>日志：</strong>用 3 行记录每次决策（问题、改动、验证方式）。</p>" +
+            "<p><strong>翻译/压缩：</strong>粘贴错误或日志；过长时会自动压缩。</p>" +
+            "<p><strong>QA：</strong>在浏览器中确认 Studio 状态正常（绿/红）。</p>"
+        },
+        ar: {
+          langLabel: "اللغة",
+          apiBtn: "مفتاح API؟",
+          panelBtn: "دليل اللوحة",
+          summary: "الملاحظات والضغط والاختبارات",
+          tabKey: "مفتاح API",
+          tabPanel: "دليل اللوحة",
+          closeLabel: "إغلاق",
+          keyHtml:
+            "<p><strong>لماذا هو مطلوب؟</strong> لا يحتوي tokengate على خادم خلفي: يتصل متصفحك مباشرةً بـ Gemini. يبقى المفتاح على جهازك (في الذاكرة، أو محفوظًا في المتصفح إذا حددت «تذكر») ويُرسل إلى API فقط.</p>" +
+            '<ol><li>افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> وسجّل الدخول.</li>' +
+            "<li>اضغط على «Create API key».</li>" +
+            "<li>انسخ المفتاح والصقه في حقل Studio أعلاه.</li></ol>",
+          panelHtml:
+            "<p><strong>اليوميات:</strong> سجّل كل قرار في 3 أسطر (المشكلة، التغيير، وطريقة الاختبار).</p>" +
+            "<p><strong>المترجم/الضغط:</strong> الصق خطأً أو سجلًا؛ إذا كان طويلًا فسيتم ضغطه.</p>" +
+            "<p><strong>QA:</strong> تحقّق في المتصفح من أن Studio يعمل (أخضر/أحمر).</p>"
+        }
+      };
+
+      function detectLang() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (SUPPORTED.includes(saved)) return saved;
+        } catch (_) {}
+        const candidates = Array.isArray(navigator.languages) && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language || "es"];
+        for (const entry of candidates) {
+          const base = String(entry || "").toLowerCase().split("-")[0];
+          if (SUPPORTED.includes(base)) return base;
+        }
+        return "es";
+      }
+
+      function applyLang(lang) {
+        const code = SUPPORTED.includes(lang) ? lang : "es";
+        const t = I18N[code];
+        document.documentElement.lang = code;
+        document.documentElement.dir = code === "ar" ? "rtl" : "ltr";
+
+        const langSummary = document.getElementById("tg-lang-summary");
+        const apiOpen = document.querySelector('[data-tg-open="key"]');
+        const panelOpen = document.querySelector('[data-tg-open="panel"]');
+        const summary = document.querySelector("#tb-panel > summary");
+        const tabKey = document.querySelector('[data-tg-tab="key"]');
+        const tabPanel = document.querySelector('[data-tg-tab="panel"]');
+        const paneKey = document.querySelector('[data-tg-pane="key"]');
+        const panePanel = document.querySelector('[data-tg-pane="panel"]');
+        const closeBtn = document.getElementById("tg-close");
+
+        if (langSummary) langSummary.textContent = `${t.langLabel} (${code.toUpperCase()})`;
+        if (apiOpen) apiOpen.textContent = t.apiBtn;
+        if (panelOpen) panelOpen.textContent = t.panelBtn;
+        if (summary) summary.textContent = t.summary;
+        if (tabKey) tabKey.textContent = t.tabKey;
+        if (tabPanel) tabPanel.textContent = t.tabPanel;
+        if (paneKey) paneKey.innerHTML = t.keyHtml;
+        if (panePanel) panePanel.innerHTML = t.panelHtml;
+        if (closeBtn) closeBtn.setAttribute("aria-label", t.closeLabel);
+
+        document.querySelectorAll(".tg-lang-btn").forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.lang === code));
+        });
+      }
+
+      const modal = document.getElementById("tg-modal");
+      const card = modal && modal.querySelector(".tg-card");
+      const tabs = modal && modal.querySelector(".tg-tabs");
+
+      if (card && tabs && !document.getElementById("tg-lang-details")) {
+        const details = document.createElement("details");
+        details.id = "tg-lang-details";
+
+        const sum = document.createElement("summary");
+        sum.id = "tg-lang-summary";
+
+        const list = document.createElement("div");
+        list.className = "tg-lang-list";
+
+        OPTIONS.forEach(([val, label]) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tg-lang-btn";
+          btn.dataset.lang = val;
+          btn.textContent = label;
+          btn.addEventListener("click", () => {
+            try { localStorage.setItem(STORAGE_KEY, val); } catch (_) {}
+            applyLang(val);
+            details.open = false;
+          });
+          list.appendChild(btn);
+        });
+
+        details.append(sum, list);
+        card.insertBefore(details, tabs);
+      }
+
+      applyLang(detectLang());
     })();
   </script>
 </body>
